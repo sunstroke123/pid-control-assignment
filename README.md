@@ -15,6 +15,14 @@ Install the packages with:
 python -m pip install numpy matplotlib reportlab
 ```
 
+## Approach
+
+The project models the assigned 1 kg mass–spring–damper plant and implements a discrete PID controller directly in Python. It compares P, PI, PD, and PID responses, measures rise time, overshoot, settling time, and final error, then demonstrates saturation windup, derivative noise, setpoint kick, slower sampling, and Ziegler–Nichols tuning. The report explains the equations and interprets the generated results. A brief reflection on what worked, limitations, and next steps is in [`REFLECTION.md`](REFLECTION.md).
+
+## Setup and run
+
+Install Python 3.10 or newer and the packages above. From the repository root, run `python pid_project.py` to recreate the figures and metric CSV files. Then run `python make_report.py` to rebuild the PDF guide.
+
 ## Recreate the graphs and metrics
 
 From this folder, run:
