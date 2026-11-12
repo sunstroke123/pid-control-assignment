@@ -170,7 +170,7 @@ def main():
 
     # Ziegler-Nichols ultimate-gain experiment on G(s)=1/(s+1)^3.
     # State-space cascade: x1'= -x1 + u; x2'= -x2+x1; y'= -y+x2.
-    ku=8.0; pu=2*np.pi/np.sqrt(3); dt=.002; t=np.arange(0,18+dt,dt)
+    ku=8.0; pu=2*np.pi/np.sqrt(3); dt=.0002; t=np.arange(0,18+dt,dt)
     def sim_third(kp,ki=0,kd=0):
         x1=x2=y=integ=prev_y=0.; ys=[]
         for ti in t:
@@ -182,17 +182,40 @@ def main():
     # Classic ZN closed-loop rules.
     zn={"P":(.5*ku,0,0),"PI":(.45*ku,.45*ku/(pu/1.2),0),
         "PID":(.6*ku,.6*ku/(.5*pu),.6*ku*.125*pu)}
+    # A deliberately more conservative hand-refinement: trade some rise speed
+    # for much less overshoot and a shorter time to remain inside the 2% band.
+    refined=(3.0,.5,3.0)
+    zn_pid_trace=sim_third(*zn["PID"])
+    refined_trace=sim_third(*refined)
+
+    def third_metrics(y):
+        rise_idx=np.flatnonzero(y>=.9)
+        outside=np.flatnonzero(np.abs(y-1.0)>.02)
+        settling=(float(t[outside[-1]+1]) if len(outside) and outside[-1]+1<len(t)
+                  else (0.0 if not len(outside) else float("nan")))
+        return {"rise_90_s":float(t[rise_idx[0]]) if len(rise_idx) else float("nan"),
+                "overshoot_pct":max(0.0,(float(np.max(y))-1.0)*100),
+                "settling_2pct_s":settling}
+
+    zn_rows=[{"controller":"ZN PID","Kp":zn["PID"][0],"Ki":zn["PID"][1],"Kd":zn["PID"][2],**third_metrics(zn_pid_trace)},
+             {"controller":"Hand-refined PID","Kp":refined[0],"Ki":refined[1],"Kd":refined[2],**third_metrics(refined_trace)}]
+    with (OUT/"zn_metrics.csv").open("w",newline="",encoding="utf-8") as f:
+        w=csv.DictWriter(f,fieldnames=zn_rows[0].keys()); w.writeheader(); w.writerows(zn_rows)
     fig,ax=plt.subplots(figsize=(7.2,3.8))
     ax.axhline(1,color="black",ls="--",label="target")
     ax.plot(t,sim_third(ku),color="C3",ls=":",lw=1.4,
             label=f"P at Ku={ku:.1f}: sustained oscillation")
     for name,g in zn.items(): ax.plot(t,sim_third(*g),label=f"ZN {name}: {g[0]:.2f}, {g[1]:.2f}, {g[2]:.2f}")
+    ax.plot(t,refined_trace,color="C4",lw=1.7,
+            label=f"Hand-refined PID: {refined[0]:.1f}, {refined[1]:.1f}, {refined[2]:.1f}")
     ax.set(title=f"Ziegler–Nichols on 1/(s+1)³ (Ku={ku:.1f}, Pu={pu:.2f} s)",xlabel="Time (s)",ylabel="Output (unit step)"); ax.legend(fontsize=7); fig.tight_layout(); fig.savefig(FIG/"06_ziegler_nichols.png"); plt.close(fig)
 
     # Plot numeric summary for users who run the script.
     print("Controller metrics (90% rise, 2% settling band):")
     for row in rows: print(row)
     print(f"ZN experiment: Ku={ku:.2f}, Pu={pu:.3f} s; gains={zn}")
+    print("ZN PID refinement metrics:")
+    for row in zn_rows: print(row)
     print(f"Figures: {FIG}")
 
 

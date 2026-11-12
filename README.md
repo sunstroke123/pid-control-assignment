@@ -1,6 +1,6 @@
 # PID control intern assignment
 
-This project contains the explanatory report and a small, reproducible Python simulation. It uses NumPy for the simulation and Matplotlib for every graph; the PID update is implemented in `pid_project.py` without a control-system library.
+This project contains the explanatory report and a small, reproducible Python simulation. It uses NumPy for the simulation and Matplotlib for the plots; the PID update is implemented in `pid_project.py` without a control-system library. The feedback-loop diagram is drawn in Python with ReportLab when the PDF is rebuilt.
 
 ## Requirements
 
@@ -23,7 +23,7 @@ From this folder, run:
 python pid_project.py
 ```
 
-The command writes six PNG files to `figures/` and `metrics.csv` in this folder. It prints the comparison metrics and the Ziegler–Nichols gains. The report embeds the same figures. To recreate the PDF after changing the simulations or text, run:
+The command writes six PNG files to `figures/`, and updates `metrics.csv` and `zn_metrics.csv`. It prints the comparison metrics and the Ziegler–Nichols gains. The report embeds the same figures. To recreate the PDF (including its loop diagram) after changing the simulations or text, run:
 
 ```bash
 python make_report.py

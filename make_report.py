@@ -151,7 +151,7 @@ story += [P("7. Real-world problems and fixes", "Section"),
 # Page 8: tuning and ZN.
 story += [P("8. Choosing the gains", "Section"),
           P("A practical hand-tuning sequence is: (1) start with Ki = 0 and Kd = 0; use a small Kp and increase it until the response is quick but still controlled. (2) Add a little Ki to remove steady offset; increase slowly and watch for extra overshoot or long settling. (3) Add Kd if the response bounces; increase it gradually and filter it if sensor noise makes the command jump. (4) Repeat after changes to load, sampling rate, or actuator limits, and validate with the real constraints.","Body2"),
-          P("For a second system, G(s) = 1/(s + 1)³, the Ziegler–Nichols closed-loop recipe first uses P only. Its closed-loop characteristic equation is (s+1)³ + Kp = 0. At the sustained-oscillation boundary, the Routh condition gives Ku = 8. The imaginary roots are ±j√3, so the ultimate period is Pu = 2π/√3 = 3.628 s. The dotted trace marks the sustained oscillation at Ku; its period is measured between repeating peaks.","Body2"),
+          P("For a second system, G(s) = 1/(s + 1)³, the Ziegler–Nichols closed-loop recipe first uses P only. Its closed-loop characteristic equation is (s+1)³ + Kp = 0. At the sustained-oscillation boundary, the Routh condition gives Ku = 8. The imaginary roots are ±j√3, so the ultimate period is Pu = 2π/√3 = 3.628 s; the simulated peak-to-peak period is about 3.63 s. The dotted trace shows the sustained oscillation at Ku.","Body2"),
           P("The classic ultimate-gain recipe is a starting point. Convert the integral and derivative times to parallel gains with Ki = Kp/Ti and Kd = Kp*Td.","Body2")]
 tzn=Table([["Mode","Recipe","Result (Kp, Ki, Kd)"],
            ["P","Kp = 0.50 Ku","(4.00, 0, 0)"],
@@ -164,15 +164,29 @@ tzn.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),NAVY),("TEXTCOLOR",(0,0),(-1
                          ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),
                          ("VALIGN",(0,0),(-1,-1),"MIDDLE"),("TOPPADDING",(0,0),(-1,-1),4),
                          ("BOTTOMPADDING",(0,0),(-1,-1),4)]))
+with (ROOT/"zn_metrics.csv").open(encoding="utf-8",newline="") as f: zn_rows=list(csv.DictReader(f))
+zn_metric_data=[["Controller / gains", "Rise to 90%", "Overshoot", "Settle ±2%"]]
+for row in zn_rows:
+    zn_metric_data.append([f"{row['controller']} ({float(row['Kp']):.1f}, {float(row['Ki']):.2f}, {float(row['Kd']):.1f})",
+                           f"{float(row['rise_90_s']):.2f} s",f"{float(row['overshoot_pct']):.1f}%",
+                           f"{float(row['settling_2pct_s']):.2f} s"])
+zt=Table(zn_metric_data,colWidths=[2.65*inch,1.2*inch,1.05*inch,1.25*inch],repeatRows=1)
+zt.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),NAVY),("TEXTCOLOR",(0,0),(-1,0),colors.white),
+                        ("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7.2),
+                        ("GRID",(0,0),(-1,-1),.35,colors.HexColor("#BBCBD5")),
+                        ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),
+                        ("ALIGN",(1,1),(-1,-1),"CENTER"),("VALIGN",(0,0),(-1,-1),"MIDDLE"),
+                        ("TOPPADDING",(0,0),(-1,-1),4),("BOTTOMPADDING",(0,0),(-1,-1),4)]))
 story += [tzn, Spacer(1,5),
-          figure("06_ziegler_nichols.png",6.7*inch),
-          P("The dotted P-only trace shows sustained oscillation at Ku = 8; the solid recipe responses apply the Ziegler–Nichols gains on the third-order system.","Caption"),
+          P("As a tuning example, we then reduced the classic ZN PID gains to Kp = 3, Ki = 0.5, Kd = 3. On this model, overshoot drops from 52.5% to 0% and settling improves from 9.91 s to 6.99 s, at the cost of a slower 90% rise (1.52 s to 3.38 s). This is an explicit trade-off, not a universal improvement for every goal.","Body2"),
+          zt, Spacer(1,5), figure("06_ziegler_nichols.png",6.35*inch),
+          P("The dotted P-only trace shows sustained oscillation at Ku = 8; the other traces compare classic Ziegler–Nichols recipe gains with the measured hand-refinement.","Caption"),
           P("These classic settings can be aggressive, so treat them as starting points and improve against the actual goal and limits.","Small"), PageBreak()]
 
 # Page 9: reusable code.
 story += [P("9. The code", "Section"),
           P("The reusable PID class in <b>pid_project.py</b> has explicit Kp, Ki, and Kd gains; bounded output; conditional anti-windup; optional integral bounds; derivative on measurement; and an optional first-order derivative filter. Its update receives the target, measured value, and time step, then returns a force command. The model is integrated in the same file, so no ready-made control library is involved.","Body2"),
-          P("To regenerate the graphs and metrics, install NumPy and Matplotlib, then run <b>python pid_project.py</b> from the project folder. The script recreates six figures under <b>figures/</b> and updates <b>metrics.csv</b>. To rebuild this report after regenerating the figures, install ReportLab and run <b>python make_report.py</b>. The README lists the requirements and commands.","Body2"),
+          P("To regenerate the graphs and metrics, install NumPy and Matplotlib, then run <b>python pid_project.py</b> from the project folder. The script recreates six figures under <b>figures/</b> and updates <b>metrics.csv</b> and <b>zn_metrics.csv</b>. To rebuild this report after regenerating the figures, install ReportLab and run <b>python make_report.py</b>. The README lists the requirements and commands.","Body2"),
           P("Before changing a gain, predict the effect from the equations. For example, raising Kp should reduce P-only steady error because x∞ = Kp/(Kp+20), but it can also increase overshoot. Raising Ki removes offset more forcefully but can cause windup under a force limit. Raising Kd damps motion, while unfiltered D reacts strongly to measurement noise.","Body2"),
           P("Reproducibility note: the script uses a fixed random seed for the bounded ±1 mm sensor-noise plots. `metrics.csv` reports rise and settling times measured from the 0.05 s target step, peak overshoot, and final error averaged over the last 5% of each simulation. Values depend on the model, step size, and chosen simulation duration.","Callout"), PageBreak()]
 
@@ -182,7 +196,7 @@ story += [P("10. Real robots and common myths", "Section"),
           P("<b>Myth: PID always makes a system stable.</b> Incorrect: poor gains, delays, saturation, or a badly modeled plant can destabilize it. <b>Myth: bigger Kp is always better.</b> It usually reduces error but can increase overshoot and oscillation. <b>Myth: I is always required.</b> It removes constant offset, but can create windup; some systems can tolerate a small offset or use feedforward. <b>Myth: D is always required.</b> It can improve damping, but noise may make it harmful. <b>Myth: one tuning works everywhere.</b> Gains depend on the plant, units, sampling, actuator, and load.","Body2"),
           P("Interview check: be ready to predict and explain what changes when the gain, mass, noise, force limit, or update interval changes. For example, doubling mass reduces acceleration for the same net force, so response generally slows; reducing the force limit clips commands sooner; increasing measurement noise makes raw D noisier.","Callout"),
           P("AI-use note: AI assistance helped organize and draft the explanations and code, and helped check calculations and wording. The equations and PID logic are shown explicitly here; no ready-made control library was used. The author should review and understand the code and results before submission.","Small"),
-          P("Submission contents: this PDF, `pid_project.py`, `make_report.py`, `README.md`, `metrics.csv`, and the six generated graphs in `figures/`.","Small")]
+          P("Submission contents: this PDF, `pid_project.py`, `make_report.py`, `README.md`, `metrics.csv`, `zn_metrics.csv`, and the six generated graphs in `figures/`.","Small")]
 
 doc=SimpleDocTemplate(str(OUT),pagesize=letter,rightMargin=.62*inch,leftMargin=.62*inch,topMargin=.68*inch,bottomMargin=.58*inch,title="PID Control: A Beginner-Friendly Guide",author="PID Intern Assignment")
 doc.build(story,onFirstPage=page,onLaterPages=page)
